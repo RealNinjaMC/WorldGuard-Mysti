@@ -58,6 +58,43 @@ public final class Materials {
         tag.getValues().forEach(mat -> MATERIAL_FLAGS.put(mat, value));
     }
 
+    private static void putOptionalMaterialFlag(String materialName, Integer value) {
+        Material material = Material.getMaterial(materialName);
+        if (material != null) {
+            MATERIAL_FLAGS.put(material, value);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void putOptionalMaterialTag(String tagName, Integer value) {
+        try {
+            Object tag = Tag.class.getField(tagName).get(null);
+            if (tag instanceof Tag<?> materialTag) {
+                putMaterialTag((Tag<Material>) materialTag, value);
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static boolean isTaggedByOptionalMaterialTag(String tagName, Material material) {
+        try {
+            Object tag = Tag.class.getField(tagName).get(null);
+            return tag instanceof Tag<?> materialTag && ((Tag<Material>) materialTag).isTagged(material);
+        } catch (ReflectiveOperationException ignored) {
+            return false;
+        }
+    }
+
+    @Nullable
+    private static EntityType optionalEntityType(String entityTypeName) {
+        try {
+            return EntityType.valueOf(entityTypeName);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
     static {
         ENTITY_ITEMS.put(EntityType.PAINTING, Material.PAINTING);
         ENTITY_ITEMS.put(EntityType.ARROW, Material.ARROW);
@@ -950,35 +987,35 @@ public final class Materials {
         putMaterialTag(Tag.ITEMS_HARNESSES, 0);
 
         // 1.21.9
-        MATERIAL_FLAGS.put(Material.COPPER_TORCH, 0);
-        MATERIAL_FLAGS.put(Material.COPPER_WALL_TORCH, 0);
-        MATERIAL_FLAGS.put(Material.COPPER_HELMET, 0);
-        MATERIAL_FLAGS.put(Material.COPPER_CHESTPLATE, 0);
-        MATERIAL_FLAGS.put(Material.COPPER_LEGGINGS, 0);
-        MATERIAL_FLAGS.put(Material.COPPER_BOOTS, 0);
-        MATERIAL_FLAGS.put(Material.COPPER_HORSE_ARMOR, 0);
-        MATERIAL_FLAGS.put(Material.COPPER_SWORD, 0);
-        MATERIAL_FLAGS.put(Material.COPPER_PICKAXE, 0);
-        MATERIAL_FLAGS.put(Material.COPPER_AXE, 0);
-        MATERIAL_FLAGS.put(Material.COPPER_SHOVEL, 0);
-        MATERIAL_FLAGS.put(Material.COPPER_HOE, 0);
-        MATERIAL_FLAGS.put(Material.COPPER_NUGGET, 0);
-        putMaterialTag(Tag.BARS, 0);
-        putMaterialTag(Tag.CHAINS, 0);
-        putMaterialTag(Tag.COPPER_CHESTS, MODIFIED_ON_RIGHT);
-        putMaterialTag(Tag.COPPER_GOLEM_STATUES, MODIFIED_ON_RIGHT);
-        putMaterialTag(Tag.LANTERNS, 0);
-        putMaterialTag(Tag.LIGHTNING_RODS, 0);
-        putMaterialTag(Tag.WOODEN_SHELVES, MODIFIED_ON_RIGHT);
+        putOptionalMaterialFlag("COPPER_TORCH", 0);
+        putOptionalMaterialFlag("COPPER_WALL_TORCH", 0);
+        putOptionalMaterialFlag("COPPER_HELMET", 0);
+        putOptionalMaterialFlag("COPPER_CHESTPLATE", 0);
+        putOptionalMaterialFlag("COPPER_LEGGINGS", 0);
+        putOptionalMaterialFlag("COPPER_BOOTS", 0);
+        putOptionalMaterialFlag("COPPER_HORSE_ARMOR", 0);
+        putOptionalMaterialFlag("COPPER_SWORD", 0);
+        putOptionalMaterialFlag("COPPER_PICKAXE", 0);
+        putOptionalMaterialFlag("COPPER_AXE", 0);
+        putOptionalMaterialFlag("COPPER_SHOVEL", 0);
+        putOptionalMaterialFlag("COPPER_HOE", 0);
+        putOptionalMaterialFlag("COPPER_NUGGET", 0);
+        putOptionalMaterialTag("BARS", 0);
+        putOptionalMaterialTag("CHAINS", 0);
+        putOptionalMaterialTag("COPPER_CHESTS", MODIFIED_ON_RIGHT);
+        putOptionalMaterialTag("COPPER_GOLEM_STATUES", MODIFIED_ON_RIGHT);
+        putOptionalMaterialTag("LANTERNS", 0);
+        putOptionalMaterialTag("LIGHTNING_RODS", 0);
+        putOptionalMaterialTag("WOODEN_SHELVES", MODIFIED_ON_RIGHT);
 
         // 1.21.11
-        MATERIAL_FLAGS.put(Material.COPPER_NAUTILUS_ARMOR, 0);
-        MATERIAL_FLAGS.put(Material.IRON_NAUTILUS_ARMOR, 0);
-        MATERIAL_FLAGS.put(Material.GOLDEN_NAUTILUS_ARMOR, 0);
-        MATERIAL_FLAGS.put(Material.DIAMOND_NAUTILUS_ARMOR, 0);
-        MATERIAL_FLAGS.put(Material.NETHERITE_NAUTILUS_ARMOR, 0);
-        MATERIAL_FLAGS.put(Material.NETHERITE_HORSE_ARMOR, 0);
-        putMaterialTag(Tag.ITEMS_SPEARS, 0);
+        putOptionalMaterialFlag("COPPER_NAUTILUS_ARMOR", 0);
+        putOptionalMaterialFlag("IRON_NAUTILUS_ARMOR", 0);
+        putOptionalMaterialFlag("GOLDEN_NAUTILUS_ARMOR", 0);
+        putOptionalMaterialFlag("DIAMOND_NAUTILUS_ARMOR", 0);
+        putOptionalMaterialFlag("NETHERITE_NAUTILUS_ARMOR", 0);
+        putOptionalMaterialFlag("NETHERITE_HORSE_ARMOR", 0);
+        putOptionalMaterialTag("ITEMS_SPEARS", 0);
 
         Stream.concat(Stream.concat(
                 Tag.CORAL_BLOCKS.getValues().stream(),
@@ -1234,8 +1271,8 @@ public final class Materials {
                 || material == Material.CHISELED_BOOKSHELF
                 || material == Material.CRAFTER
                 || material == Material.DECORATED_POT
-                || Tag.WOODEN_SHELVES.isTagged(material)
-                || Tag.COPPER_CHESTS.isTagged(material)
+                || isTaggedByOptionalMaterialTag("WOODEN_SHELVES", material)
+                || isTaggedByOptionalMaterialTag("COPPER_CHESTS", material)
                 || Tag.ITEMS_CHEST_BOATS.isTagged(material)
                 || Tag.SHULKER_BOXES.isTagged(material);
     }
@@ -1245,6 +1282,11 @@ public final class Materials {
     }
 
     public static EntityType getEntitySpawnEgg(Material material) {
+        if (material.name().equals("CAMEL_HUSK_SPAWN_EGG")) return optionalEntityType("CAMEL_HUSK");
+        if (material.name().equals("COPPER_GOLEM_SPAWN_EGG")) return optionalEntityType("COPPER_GOLEM");
+        if (material.name().equals("NAUTILUS_SPAWN_EGG")) return optionalEntityType("NAUTILUS");
+        if (material.name().equals("PARCHED_SPAWN_EGG")) return optionalEntityType("PARCHED");
+        if (material.name().equals("ZOMBIE_NAUTILUS_SPAWN_EGG")) return optionalEntityType("ZOMBIE_NAUTILUS");
         return switch (material) {
             case ALLAY_SPAWN_EGG -> EntityType.ALLAY;
             case ARMADILLO_SPAWN_EGG -> EntityType.ARMADILLO;
@@ -1254,13 +1296,11 @@ public final class Materials {
             case BLAZE_SPAWN_EGG -> EntityType.BLAZE;
             case BOGGED_SPAWN_EGG -> EntityType.BOGGED;
             case BREEZE_SPAWN_EGG -> EntityType.BREEZE;
-            case CAMEL_HUSK_SPAWN_EGG -> EntityType.CAMEL_HUSK;
             case CAMEL_SPAWN_EGG -> EntityType.CAMEL;
             case CAT_SPAWN_EGG -> EntityType.CAT;
             case CAVE_SPIDER_SPAWN_EGG -> EntityType.CAVE_SPIDER;
             case CHICKEN_SPAWN_EGG -> EntityType.CHICKEN;
             case COD_SPAWN_EGG -> EntityType.COD;
-            case COPPER_GOLEM_SPAWN_EGG -> EntityType.COPPER_GOLEM;
             case COW_SPAWN_EGG -> EntityType.COW;
             case CREAKING_SPAWN_EGG -> EntityType.CREAKING;
             case CREEPER_SPAWN_EGG -> EntityType.CREEPER;
@@ -1287,10 +1327,8 @@ public final class Materials {
             case MAGMA_CUBE_SPAWN_EGG -> EntityType.MAGMA_CUBE;
             case MOOSHROOM_SPAWN_EGG -> EntityType.MOOSHROOM;
             case MULE_SPAWN_EGG -> EntityType.MULE;
-            case NAUTILUS_SPAWN_EGG -> EntityType.NAUTILUS;
             case OCELOT_SPAWN_EGG -> EntityType.OCELOT;
             case PANDA_SPAWN_EGG -> EntityType.PANDA;
-            case PARCHED_SPAWN_EGG -> EntityType.PARCHED;
             case PARROT_SPAWN_EGG -> EntityType.PARROT;
             case PHANTOM_SPAWN_EGG -> EntityType.PHANTOM;
             case PIGLIN_BRUTE_SPAWN_EGG -> EntityType.PIGLIN_BRUTE;
@@ -1329,7 +1367,6 @@ public final class Materials {
             case WOLF_SPAWN_EGG -> EntityType.WOLF;
             case ZOGLIN_SPAWN_EGG -> EntityType.ZOGLIN;
             case ZOMBIE_HORSE_SPAWN_EGG -> EntityType.ZOMBIE_HORSE;
-            case ZOMBIE_NAUTILUS_SPAWN_EGG -> EntityType.ZOMBIE_NAUTILUS;
             case ZOMBIE_SPAWN_EGG -> EntityType.ZOMBIE;
             case ZOMBIE_VILLAGER_SPAWN_EGG -> EntityType.ZOMBIE_VILLAGER;
             case ZOMBIFIED_PIGLIN_SPAWN_EGG -> EntityType.ZOMBIFIED_PIGLIN;
@@ -1507,10 +1544,29 @@ public final class Materials {
      * @return true if tool has an interact function with this material
      */
     public static boolean isToolApplicable(Material toolMaterial, Material targetMaterial) {
+        String toolName = toolMaterial.name();
+        if (toolName.equals("COPPER_HOE")) {
+            return switch (targetMaterial) {
+                case GRASS_BLOCK, DIRT, DIRT_PATH, ROOTED_DIRT -> true;
+                default -> false;
+            };
+        } else if (toolName.equals("COPPER_AXE")) {
+            if (isWaxedCopper(targetMaterial)) return true;
+            if (Tag.LOGS.isTagged(targetMaterial)) return true;
+            return switch (targetMaterial) {
+                case OAK_WOOD, DARK_OAK_WOOD, ACACIA_WOOD, BIRCH_WOOD, SPRUCE_WOOD, PUMPKIN, BAMBOO_BLOCK,
+                        JUNGLE_WOOD, CRIMSON_STEM, WARPED_STEM, CRIMSON_HYPHAE, WARPED_HYPHAE -> true;
+                default -> false;
+            };
+        } else if (toolName.equals("COPPER_SHOVEL")) {
+            return switch (targetMaterial) {
+                case GRASS_BLOCK, CAMPFIRE, SOUL_CAMPFIRE -> true;
+                default -> false;
+            };
+        }
         switch (toolMaterial) {
             case WOODEN_HOE:
             case STONE_HOE:
-            case COPPER_HOE:
             case IRON_HOE:
             case GOLDEN_HOE:
             case DIAMOND_HOE:
@@ -1522,7 +1578,6 @@ public final class Materials {
                 };
             case WOODEN_AXE:
             case STONE_AXE:
-            case COPPER_AXE:
             case IRON_AXE:
             case GOLDEN_AXE:
             case DIAMOND_AXE:
@@ -1537,7 +1592,6 @@ public final class Materials {
                 };
             case WOODEN_SHOVEL:
             case STONE_SHOVEL:
-            case COPPER_SHOVEL:
             case IRON_SHOVEL:
             case GOLDEN_SHOVEL:
             case DIAMOND_SHOVEL:
@@ -1597,10 +1651,13 @@ public final class Materials {
     public static boolean isUnwaxedCopper(Material type) {
         // copied from the MaterialTags class in Paper
         return switch (type) {
-            case COPPER_BLOCK, CHISELED_COPPER, COPPER_DOOR, COPPER_TRAPDOOR, COPPER_GRATE, COPPER_BULB, COPPER_BARS,
-                 COPPER_TORCH, COPPER_CHEST, COPPER_CHAIN, COPPER_WALL_TORCH, COPPER_LANTERN, COPPER_GOLEM_STATUE -> true;
+            case COPPER_BLOCK, CHISELED_COPPER, COPPER_DOOR, COPPER_TRAPDOOR, COPPER_GRATE, COPPER_BULB -> true;
             default -> type.name().startsWith("EXPOSED_") || type.name().startsWith("WEATHERED_") ||
-                    type.name().startsWith("OXIDIZED_") || type.name().startsWith("CUT_COPPER");
+                    type.name().startsWith("OXIDIZED_") || type.name().startsWith("CUT_COPPER") ||
+                    type.name().equals("COPPER_BARS") || type.name().equals("COPPER_TORCH") ||
+                    type.name().equals("COPPER_CHEST") || type.name().equals("COPPER_CHAIN") ||
+                    type.name().equals("COPPER_WALL_TORCH") || type.name().equals("COPPER_LANTERN") ||
+                    type.name().equals("COPPER_GOLEM_STATUE");
         };
     }
 
